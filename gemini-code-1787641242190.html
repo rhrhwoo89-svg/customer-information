@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>한국00학회 회원관리 시스템</title>
+    <!-- Chart.js CDN (원그래프 및 동적 차트 구현용) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+        }
+
+        body {
+            background-color: #f8fafc;
+            color: #334155;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            font-size: 14px;
+        }
+
+        /* 헤더 GNB */
+        header {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0 24px;
+            height: 60px;
+            display: table;
+            width: 100%;
+        }
+
+        .header-container {
+            display: table-row;
+        }
+
+        .logo-area {
+            display: table-cell;
+            vertical-align: middle;
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e40af;
+            width: 200px;
+        }
+
+        .gnb-area {
+            display: table-cell;
+            vertical-align: middle;
+            text-align: right;
+        }
+
+        .gnb-area a {
+            text-decoration: none;
+            color: #64748b;
+            margin-left: 20px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .gnb-area a:hover, .gnb-area a.active {
+            color: #2563eb;
+        }
+
+        /* 메인 레이아웃 */
+        .main-wrapper {
+            display: flex;
+            width: 100%;
+            min-height: calc(100vh - 120px);
+        }
+
+        /* 사이드바 */
+        .sidebar {
+            width: 220px;
+            background-color: #ffffff;
+            border-right: 1px solid #e2e8f0;
+            padding: 24px 16px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+        }
+
+        .sidebar-menu li {
+            margin-bottom: 8px;
+        }
+
+        .sidebar-menu a {
+            display: block;
+            padding: 10px 14px;
+            color: #475569;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .sidebar-menu a:hover, .sidebar-menu a.active {
+            background-color: #eff6ff;
+            color: #2563eb;
+            font-weight: 600;
+        }
+
+        /* 콘텐츠 영역 */
+        .content-area {
+            flex-grow: 1;
+            padding: 24px 32px;
+            background-color: #f8fafc;
+        }
+
+        /* 페이지 탭 (기본은 숨김) */
+        .page-tab {
+            display: none;
+        }
+
+        .page-tab.active {
+            display: block;
+        }
+
+        /* 브레드크럼 */
+        .breadcrumb {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 16px;
+        }
+
+        .breadcrumb span {
+            color: #1e293b;
+            font-weight: 600;
+        }
+
+        /* 페이지 타이틀 */
+        .page-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 24px;
+        }
+
+        /* 위젯 Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .stat-card .title {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        /* 대시보드 카드 */
+        .card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .card-header {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-header .title-area {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        /* 폼 레이아웃 */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .form-input, .form-select {
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+            transition: border 0.2s;
+        }
+
+        .form-input:focus, .form-select:focus {
+            border-color: #2563eb;
+        }
+
+        /* 검색 및 버튼 */
+        .search-bar {
+            padding: 8px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            width: 260px;
+            font-size: 13px;
+            outline: none;
+            transition: border 0.2s;
+        }
+
+        .search-bar:focus {
+            border-color: #2563eb;
+        }
+
+        .btn-primary {
+            background-color: #2563eb;
+            color: #ffffff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-primary:hover {
+            background-color: #1d4ed8;
+        }
+
+        .btn-secondary {
+            background-color: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e2e8f0;
+            color: #1e293b;
+        }
+
+        /* 데이터 테이블 */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        .data-table th {
+            background-color: #f8fafc;
+            color: #475569;
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .data-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+            font-size: 13px;
+        }
+
+        .data-table tr:hover {
+            background-color: #f8fafc;
+        }
+
+        /* 상태 배지 */
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-active { background-color: #dcfce7; color: #15803d; }
+        .badge-pending { background-color: #fef9c3; color: #a16207; }
+        .badge-stopped { background-color: #fee2e2; color: #b91c1c; }
+        .badge-type { background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .badge-dday-warning { background-color: #fee2e2; color: #dc2626; font-weight: 700; }
+        .badge-dday-safe { background-color: #f0fdf4; color: #16a34a; font-weight: 600; }
+
+        /* 통합관리 레이아웃 (차트 + 요약) */
+        .overview-wrapper {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+        }
+
+        .chart-container {
+            width: 280px;
+            height: 280px;
+            position: relative;
+        }
+
+        .overview-details {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .summary-item {
+            background-color: #f8fafc;
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .summary-item .label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+        .summary-item .num { font-size: 20px; font-weight: 700; color: #0f172a; }
+
+        /* 모달 레이어 (프로필 상세) */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(15, 23, 42, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-card {
+            background-color: #ffffff;
+            border-radius: 16px;
+            width: 580px;
+            max-width: 90%;
+            padding: 28px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: #94a3b8;
+            cursor: pointer;
+        }
+
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+
+        .avatar-circle {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background-color: #3b82f6;
+            color: #ffffff;
+            font-size: 24px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .profile-title h3 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .profile-title p {
+            color: #64748b;
+            font-size: 13px;
+            margin-top: 2px;
+        }
+
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .info-box {
+            background-color: #f8fafc;
+            padding: 10px 14px;
+            border-radius: 8px;
+        }
+
+        .info-box span { display: block; font-size: 11px; color: #64748b; }
+        .info-box strong { font-size: 13px; color: #1e293b; }
+
+        .history-section-title {
+            font-weight: 700;
+            font-size: 14px;
+            color: #0f172a;
+            margin-bottom: 10px;
+        }
+
+        .history-list {
+            list-style: none;
+        }
+
+        .history-list li {
+            padding: 10px 0;
+            border-bottom: 1px dashed #e2e8f0;
+            font-size: 12.5px;
+            color: #334155;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .history-list li:last-child {
+            border-bottom: none;
+        }
+
+        /* 푸터 */
+        footer {
+            background-color: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            padding: 24px 32px;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 12px;
+            margin-top: auto;
+        }
+
+        .footer-links {
+            margin-bottom: 10px;
+        }
+
+        .footer-links a {
+            color: #64748b;
+            text-decoration: none;
+            margin: 0 10px;
+            font-weight: 500;
+        }
+
+        .footer-disclaimer {
+            margin-top: 8px;
+            color: #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 공통 헤더 -->
+    <header>
+        <div class="header-container">
+            <div class="logo-area">한국00학회</div>
+            <div class="gnb-area">
+                <a href="#" class="active">홈</a>
+                <a href="#">채용공고</a>
+                <a href="#">채용검색</a>
+                <a href="#">채용뉴스</a>
+                <a href="#">기업정보</a>
+                <a href="#">마이페이지</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 서비스 레이아웃 -->
+    <div class="main-wrapper">
+        <!-- 좌측 사이드바 -->
+        <div class="sidebar">
+            <ul class="sidebar-menu">
+                <li><a onclick="switchTab('dashboard')" id="menu-dashboard" class="active">대시보드</a></li>
+                <li><a onclick="switchTab('integration')" id="menu-integration">회원통합관리</a></li>
+                <li><a onclick="switchTab('renewal')" id="menu-renewal">연회비 갱신관리</a></li>
+                <li><a onclick="switchTab('payment')" id="menu-payment">납부/행사 이력</a></li>
+            </ul>
+        </div>
+
+        <!-- 콘텐츠 영역 -->
+        <div class="content-area">
+
+            <!-- 0. 대시보드 (신규 회원 등록 기능 포함) -->
+            <div id="tab-dashboard" class="page-tab active">
+                <div class="breadcrumb">홈 &gt; <span>대시보드</span></div>
+                <div class="page-title">학회 회원 관리 대시보드</div>
+
+                <!-- 회원 신규 등록 폼 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="title-area">신규 회원 등록</div>
+                        <span id="current-date-badge" class="badge badge-type">기준일: 2026-08-25</span>
+                    </div>
+                    <form id="add-member-form" onsubmit="handleAddMember(event)">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="input-name">회원 이름 *</label>
+                                <input type="text" id="input-name" class="form-input" placeholder="예: 홍길동" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="input-org">소속 및 직함 *</label>
+                                <input type="text" id="input-org" class="form-input" placeholder="예: OO대학교 교수" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="input-email">이메일 *</label>
+                                <input type="email" id="input-email" class="form-input" placeholder="example@domain.com" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="input-phone">연락처 *</label>
+                                <input type="tel" id="input-phone" class="form-input" placeholder="010-0000-0000" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="input-type">회원 유형 *</label>
+                                <select id="input-type" class="form-select" required>
+                                    <option value="일반회원">일반회원 (연 50,000원)</option>
+                                    <option value="평생회원">평생회원 (3,000,000원)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <button type="submit" class="btn-primary">+ 신규 회원 추가</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 최근 가입 회원 목록 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="title-area">최근 등록된 회원</div>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>회원번호</th>
+                                <th>이름</th>
+                                <th>소속/직함</th>
+                                <th>이메일</th>
+                                <th>연락처</th>
+                                <th>회원 구분</th>
+                                <th>가입일자</th>
+                            </tr>
+                        </thead>
+                        <tbody id="member-tbody-dashboard">
+                            <!-- JS 동적 생성 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 1. 회원통합관리 활성화 페이지 -->
+            <div id="tab-integration" class="page-tab">
+                <div class="breadcrumb">홈 &gt; <span>회원통합관리</span></div>
+                <div class="page-title">회원통합관리 개요 & 리스트</div>
+
+                <!-- 회원 비율 원그래프 및 유형별 개요 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="title-area">회원 유형별 분포 및 통계 개요</div>
+                    </div>
+                    <div class="overview-wrapper">
+                        <div class="chart-container">
+                            <canvas id="memberTypeChart"></canvas>
+                        </div>
+                        <div class="overview-details">
+                            <div class="summary-item">
+                                <div class="label">전체 회원수</div>
+                                <div class="num" id="stat-total-count">0 명</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="label" id="label-life-ratio">평생회원</div>
+                                <div class="num" id="stat-life-count" style="color: #2563eb;">0 명</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="label" id="label-regular-ratio">일반회원</div>
+                                <div class="num" id="stat-regular-count" style="color: #3b82f6;">0 명</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="label">이번 달 신규 가입</div>
+                                <div class="num" id="stat-new-count" style="color: #10b981;">+0 명</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 전체 회원 검색 및 목록 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="title-area">전체 회원 목록 및 검색</div>
+                        <div>
+                            <input type="text" id="search-integration" class="search-bar" onkeyup="filterTable('search-integration', 'table-integration')" placeholder="이름 또는 소속으로 검색...">
+                        </div>
+                    </div>
+                    <table class="data-table" id="table-integration">
+                        <thead>
+                            <tr>
+                                <th>회원번호</th>
+                                <th>이름</th>
+                                <th>소속/직함</th>
+                                <th>이메일</th>
+                                <th>회원 구분</th>
+                                <th>상태</th>
+                                <th>상세 프로필</th>
+                            </tr>
+                        </thead>
+                        <tbody id="member-tbody-integration">
+                            <!-- JS 동적 생성 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. 연회비 갱신관리 활성화 페이지 -->
+            <div id="tab-renewal" class="page-tab">
+                <div class="breadcrumb">홈 &gt; <span>연회비 갱신관리</span></div>
+                <div class="page-title">일반회원 연회비 갱신 및 만료 D-Day 관리 (기준일: 2026년 8월 25일)</div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="title">일반회원 전체</div>
+                        <div class="value" id="ren-stat-total">0 명</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="title">연회비 완납</div>
+                        <div class="value" id="ren-stat-paid" style="color:#10b981;">0 명</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="title">30일 이내 갱신 임박</div>
+                        <div class="value" id="ren-stat-imminent" style="color:#f59e0b;">0 명</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="title">만료 / 미납자</div>
+                        <div class="value" id="ren-stat-expired" style="color:#ef4444;">0 명</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="title-area">일반회원 연회비 만료일 및 갱신 남은 기간(D-Day)</div>
+                        <div>
+                            <input type="text" id="search-renewal" class="search-bar" onkeyup="filterTable('search-renewal', 'table-renewal')" placeholder="이름 또는 소속으로 검색...">
+                        </div>
+                    </div>
+                    <table class="data-table" id="table-renewal">
+                        <thead>
+                            <tr>
+                                <th>이름</th>
+                                <th>소속/직함</th>
+                                <th>최근 결제일</th>
+                                <th>다음 갱신 예정일</th>
+                                <th>남은 기간 (D-Day)</th>
+                                <th>갱신 상태</th>
+                                <th>관리</th>
+                            </tr>
+                        </thead>
+                        <tbody id="member-tbody-renewal">
+                            <!-- JS 동적 생성 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 3. 납부/행사 이력 활성화 페이지 -->
+            <div id="tab-payment" class="page-tab">
+                <div class="breadcrumb">홈 &gt; <span>납부/행사 이력</span></div>
+                <div class="page-title">전체 회원 회비 납부 및 학회 행사 참여 이력</div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="title-area">통합 납부/행사 이력 내역</div>
+                        <div>
+                            <input type="text" id="search-payment" class="search-bar" onkeyup="filterTable('search-payment', 'table-payment')" placeholder="이름 또는 소속으로 검색...">
+                        </div>
+                    </div>
+                    <table class="data-table" id="table-payment">
+                        <thead>
+                            <tr>
+                                <th>일시</th>
+                                <th>회원명</th>
+                                <th>소속</th>
+                                <th>내역 구분</th>
+                                <th>상세 항목명</th>
+                                <th>금액</th>
+                                <th>결제/참여 방식</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-payment">
+                            <!-- JS 동적 생성 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 상세 프로필 모달 (팝업창) -->
+    <div class="modal-overlay" id="profileModal">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+            <div class="profile-header">
+                <div class="avatar-circle" id="modal-avatar">김</div>
+                <div class="profile-title">
+                    <h3 id="modal-name">김학회 교수</h3>
+                    <p id="modal-org">OO대학교 컴퓨터공학과</p>
+                </div>
+            </div>
+
+            <div class="profile-grid">
+                <div class="info-box"><span>회원 번호</span><strong id="modal-id">M-2024-001</strong></div>
+                <div class="info-box"><span>회원 구분</span><strong id="modal-type">평생회원</strong></div>
+                <div class="info-box"><span>이메일</span><strong id="modal-email">kim@univ.ac.kr</strong></div>
+                <div class="info-box"><span>연락처</span><strong id="modal-phone">010-1234-5678</strong></div>
+                <div class="info-box"><span>가입일자</span><strong id="modal-join">2021-03-15</strong></div>
+                <div class="info-box"><span>자격 만료일</span><strong id="modal-expire">영구 (무제한)</strong></div>
+            </div>
+
+            <div class="history-section-title">개인 회비 납부 및 행사 참가 이력</div>
+            <ul class="history-list" id="modal-history">
+                <!-- JS 생성 이력 -->
+            </ul>
+        </div>
+    </div>
+
+    <!-- 공통 푸터 -->
+    <footer>
+        <div class="footer-links">
+            <a href="#">이용약관</a> |
+            <a href="#">개인정보처리방침</a> |
+            <a href="#">문의하기</a>
+        </div>
+        <div>&copy; 한국00학회. All Rights Reserved.</div>
+        <div class="footer-disclaimer">
+            이 사이트는 강의 실습을 위해 만든 가상 데이터 사이트입니다. 실제 어떠한 개인정보나 결제 정보도 수집하지 않습니다.
+        </div>
+    </footer>
+
+    <!-- 자바스크립트 스크립트 -->
+    <script>
+        // 기준일 설정 (2026년 8월 25일)
+        const BASE_DATE = new Date("2026-08-25T00:00:00");
+
+        // 회원의 임의 가상 데이터베이스
+        const membersData = [
+            { id: "M-2024-001", name: "김학회", org: "OO대학교", pos: "교수", type: "평생회원", email: "kim.scholar@univ.ac.kr", phone: "010-2345-6789", join: "2021-03-15", expire: "영구 (무제한)", status: "활성", lastPay: "2021-03-15",
+              history: [
+                { date: "2026.02.10", item: "제46회 동계 학술대회 등록비", amount: "150,000원", method: "신용카드" },
+                { date: "2025.11.15", item: "학회지 논문 심사료", amount: "60,000원", method: "계좌이체" },
+                { date: "2021.03.15", item: "평생회원 입회비 및 회비", amount: "3,000,000원", method: "신용카드" }
+              ]
+            },
+            { id: "M-2023-089", name: "이연구", org: "00연구소", pos: "선임연구원", type: "일반회원", email: "lee.research@lab.re.kr", phone: "010-3456-7890", join: "2023-01-10", expire: "2027-01-09", status: "활성", lastPay: "2026-01-10",
+              history: [
+                { date: "2026.01.10", item: "2026년도 일반회원 연회비", amount: "50,000원", method: "신용카드" },
+                { date: "2025.10.20", item: "추계 심포지엄 참석 등록비", amount: "120,000원", method: "카카오페이" },
+                { date: "2025.01.08", item: "2025년도 일반회원 연회비", amount: "50,000원", method: "계좌이체" }
+              ]
+            },
+            { id: "M-2022-042", name: "박학술", org: "(주)TECH R&D", pos: "센터장", type: "일반회원", email: "park.tech@techrnd.com", phone: "010-4567-8901", join: "2022-09-01", expire: "2026-09-15", status: "대기", lastPay: "2025-09-15",
+              history: [
+                { date: "2025.09.15", item: "2025년도 일반회원 연회비", amount: "50,000원", method: "신용카드" },
+                { date: "2025.06.12", item: "하계 학술대회 우수논문발표 등록", amount: "200,000원", method: "신용카드" }
+              ]
+            },
+            { id: "M-2021-015", name: "최관리", org: "AA대학교", pos: "교수", type: "평생회원", email: "choi.admin@aa.ac.kr", phone: "010-5678-9012", join: "2019-05-20", expire: "영구 (무제한)", status: "활성", lastPay: "2019-05-20",
+              history: [
+                { date: "2026.05.10", item: "학회 창립기념 세미나 참가비", amount: "50,000원", method: "신용카드" },
+                { date: "2019.05.20", item: "평생회원 가입비 완납", amount: "3,000,000원", method: "계좌이체" }
+              ]
+            },
+            { id: "M-2020-103", name: "정회원", org: "BB학술재단", pos: "이사", type: "일반회원", email: "jung.member@bbfoundation.or.kr", phone: "010-6789-0123", join: "2020-02-11", expire: "2025-02-10", status: "정지", lastPay: "2024-02-11",
+              history: [
+                { date: "2024.02.11", item: "2024년도 일반회원 연회비", amount: "50,000원", method: "계좌이체" },
+                { date: "2023.11.05", item: "정기총회 참석비", amount: "30,000원", method: "현금결제" }
+              ]
+            },
+            { id: "M-2025-012", name: "강신입", org: "한국소프트웨어진흥원", pos: "연구원", type: "일반회원", email: "kang.new@kosa.or.kr", phone: "010-7890-1234", join: "2025-08-01", expire: "2026-08-01", status: "정지", lastPay: "2025-08-01",
+              history: [
+                { date: "2025.08.01", item: "신규 가입 입회비 및 1년 연회비", amount: "50,000원", method: "신용카드" }
+              ]
+            }
+          ];
+
+        // 2026년 8월 25일 기준 D-Day 계산 함수
+        function calculateDDay(expireDateStr) {
+            if (!expireDateStr || expireDateStr.includes("영구")) return { text: "-", days: 9999, status: "safe" };
+            
+            const expDate = new Date(expireDateStr + "T00:00:00");
+            const diffTime = expDate - BASE_DATE;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                return { text: "만료 (미납)", days: diffDays, status: "expired" };
+            } else if (diffDays <= 30) {
+                return { text: `D-${diffDays} (임박)`, days: diffDays, status: "imminent" };
+            } else {
+                return { text: `D-${diffDays}`, days: diffDays, status: "safe" };
+            }
+        }
+
+        // 날짜 포맷 함수 (YYYY-MM-DD)
+        function getFormattedDate(dateObj) {
+            const yyyy = dateObj.getFullYear();
+            const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const dd = String(dateObj.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        // 탭 전환 기능
+        function switchTab(tabName) {
+            document.querySelectorAll('.page-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.sidebar-menu a').forEach(menu => menu.classList.remove('active'));
+
+            document.getElementById('tab-' + tabName).classList.add('active');
+            document.getElementById('menu-' + tabName).classList.add('active');
+
+            if (tabName === 'integration') {
+                renderChart();
+            }
+        }
+
+        // 신규 회원 등록 처리
+        function handleAddMember(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('input-name').value.trim();
+            const orgInput = document.getElementById('input-org').value.trim();
+            const email = document.getElementById('input-email').value.trim();
+            const phone = document.getElementById('input-phone').value.trim();
+            const type = document.getElementById('input-type').value;
+
+            const todayStr = getFormattedDate(BASE_DATE);
+
+            // 회원 번호 생성
+            const newSeq = String(membersData.length + 1).padStart(3, '0');
+            const newId = `M-${BASE_DATE.getFullYear()}-${newSeq}`;
+
+            // 만료일 설정
+            let expireStr = "영구 (무제한)";
+            if (type === '일반회원') {
+                const nextYear = new Date(BASE_DATE);
+                nextYear.setFullYear(BASE_DATE.getFullYear() + 1);
+                expireStr = getFormattedDate(nextYear);
+            }
+
+            const newMember = {
+                id: newId,
+                name: name,
+                org: orgInput,
+                pos: "",
+                type: type,
+                email: email,
+                phone: phone,
+                join: todayStr,
+                expire: expireStr,
+                status: "활성",
+                lastPay: todayStr,
+                history: [
+                    {
+                        date: todayStr.replace(/-/g, '.'),
+                        item: type === '평생회원' ? '평생회원 입회비 및 회비' : '일반회원 1년 연회비',
+                        amount: type === '평생회원' ? '3,000,000원' : '50,000원',
+                        method: '신용카드'
+                    }
+                ]
+            };
+
+            // 데이터베이스 추가
+            membersData.unshift(newMember);
+
+            // 폼 초기화
+            document.getElementById('add-member-form').reset();
+
+            // 모든 뷰 업데이트
+            updateAllViews();
+
+            alert(`${name} 회원이 등록되었습니다.`);
+        }
+
+        // 대시보드 회원 목록 렌더링
+        function renderDashboardTable() {
+            const tbody = document.getElementById('member-tbody-dashboard');
+            tbody.innerHTML = '';
+
+            membersData.slice(0, 5).forEach(m => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${m.id}</td>
+                    <td><b>${m.name}</b></td>
+                    <td>${m.org} ${m.pos}</td>
+                    <td>${m.email}</td>
+                    <td>${m.phone}</td>
+                    <td><span class="badge badge-type">${m.type}</span></td>
+                    <td>${m.join}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 회원통합관리 테이블 및 데이터 통계 렌더링
+        function renderIntegrationTable() {
+            const tbody = document.getElementById('member-tbody-integration');
+            tbody.innerHTML = '';
+
+            let lifeCount = 0;
+            let regularCount = 0;
+            let newThisMonthCount = 0;
+            const currentMonthStr = getFormattedDate(BASE_DATE).substring(0, 7);
+
+            membersData.forEach(m => {
+                if (m.type === '평생회원') lifeCount++;
+                if (m.type === '일반회원') regularCount++;
+                if (m.join.startsWith(currentMonthStr)) newThisMonthCount++;
+
+                const badgeClass = m.status === '활성' ? 'badge-active' : (m.status === '대기' ? 'badge-pending' : 'badge-stopped');
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${m.id}</td>
+                    <td><b>${m.name}</b></td>
+                    <td>${m.org} ${m.pos}</td>
+                    <td>${m.email}</td>
+                    <td><span class="badge badge-type">${m.type}</span></td>
+                    <td><span class="badge ${badgeClass}">${m.status}</span></td>
+                    <td><button class="btn-secondary" onclick="openModal('${m.id}')">상세 프로필</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const total = membersData.length;
+            document.getElementById('stat-total-count').innerText = `${total} 명`;
+            document.getElementById('stat-life-count').innerText = `${lifeCount} 명`;
+            document.getElementById('stat-regular-count').innerText = `${regularCount} 명`;
+            document.getElementById('stat-new-count').innerText = `+${newThisMonthCount} 명`;
+
+            const lifeRatio = total > 0 ? ((lifeCount / total) * 100).toFixed(1) : 0;
+            const regularRatio = total > 0 ? ((regularCount / total) * 100).toFixed(1) : 0;
+
+            document.getElementById('label-life-ratio').innerText = `평생회원 (비율 ${lifeRatio}%)`;
+            document.getElementById('label-regular-ratio').innerText = `일반회원 (비율 ${regularRatio}%)`;
+        }
+
+        // 연회비 갱신관리 테이블 및 데이터 렌더링
+        function renderRenewalTable() {
+            const tbody = document.getElementById('member-tbody-renewal');
+            tbody.innerHTML = '';
+
+            const regularMembers = membersData.filter(m => m.type === '일반회원');
+            let totalRegular = regularMembers.length;
+            let paidCount = 0;
+            let imminentCount = 0;
+            let expiredCount = 0;
+
+            regularMembers.forEach(m => {
+                const ddayInfo = calculateDDay(m.expire);
+                const ddayBadgeClass = (ddayInfo.status === 'expired' || ddayInfo.status === 'imminent') ? 'badge-dday-warning' : 'badge-dday-safe';
+                
+                let statusText = '정상 (완납)';
+                if (ddayInfo.status === 'expired') {
+                    statusText = '미납 (자격정지)';
+                    expiredCount++;
+                } else if (ddayInfo.status === 'imminent') {
+                    statusText = '갱신 필요 (안내발송)';
+                    imminentCount++;
+                } else {
+                    paidCount++;
+                }
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><b>${m.name}</b></td>
+                    <td>${m.org} ${m.pos}</td>
+                    <td>${m.lastPay}</td>
+                    <td>${m.expire}</td>
+                    <td><span class="badge ${ddayBadgeClass}">${ddayInfo.text}</span></td>
+                    <td>${statusText}</td>
+                    <td><button class="btn-secondary" onclick="openModal('${m.id}')">상세보기</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('ren-stat-total').innerText = `${totalRegular} 명`;
+            document.getElementById('ren-stat-paid').innerText = `${paidCount} 명`;
+            document.getElementById('ren-stat-imminent').innerText = `${imminentCount} 명`;
+            document.getElementById('ren-stat-expired').innerText = `${expiredCount} 명`;
+        }
+
+        // 납부/행사 이력 데이터 렌더링
+        function renderPaymentTable() {
+            const tbody = document.getElementById('tbody-payment');
+            tbody.innerHTML = '';
+
+            let allHistory = [];
+            membersData.forEach(m => {
+                m.history.forEach(h => {
+                    allHistory.push({
+                        date: h.date,
+                        name: m.name,
+                        org: m.org,
+                        category: h.item.includes('연회비') || h.item.includes('가입비') || h.item.includes('입회비') ? '회비 납부' : '행사 참가',
+                        item: h.item,
+                        amount: h.amount,
+                        method: h.method
+                    });
+                });
+            });
+
+            allHistory.sort((a, b) => b.date.localeCompare(a.date));
+
+            allHistory.forEach(h => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${h.date}</td>
+                    <td><b>${h.name}</b></td>
+                    <td>${h.org}</td>
+                    <td><span class="badge ${h.category === '회비 납부' ? 'badge-type' : 'badge-active'}">${h.category}</span></td>
+                    <td>${h.item}</td>
+                    <td><b>${h.amount}</b></td>
+                    <td>${h.method}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 원그래프 (Chart.js) 렌더링
+        let chartInstance = null;
+        function renderChart() {
+            const ctx = document.getElementById('memberTypeChart');
+            if (!ctx) return;
+
+            const lifeCount = membersData.filter(m => m.type === '평생회원').length;
+            const regularCount = membersData.filter(m => m.type === '일반회원').length;
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: [`평생회원 (${lifeCount}명)`, `일반회원 (${regularCount}명)`],
+                    datasets: [{
+                        data: [lifeCount, regularCount],
+                        backgroundColor: ['#2563eb', '#93c5fd'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { font: { size: 12 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 통합 업데이트 함수
+        function updateAllViews() {
+            renderDashboardTable();
+            renderIntegrationTable();
+            renderRenewalTable();
+            renderPaymentTable();
+            renderChart();
+        }
+
+        // 검색 필터링 기능
+        function filterTable(inputId, tableId) {
+            const input = document.getElementById(inputId);
+            const filter = input.value.toLowerCase();
+            const table = document.getElementById(tableId);
+            const tr = table.getElementsByTagName('tr');
+
+            for (let i = 1; i < tr.length; i++) {
+                let nameTd = tr[i].getElementsByTagName('td')[1];
+                let orgTd = tr[i].getElementsByTagName('td')[2];
+                
+                if(tableId === 'table-renewal') {
+                    nameTd = tr[i].getElementsByTagName('td')[0];
+                    orgTd = tr[i].getElementsByTagName('td')[1];
+                }
+
+                if (nameTd || orgTd) {
+                    const nameText = nameTd ? nameTd.textContent || nameTd.innerText : '';
+                    const orgText = orgTd ? orgTd.textContent || orgTd.innerText : '';
+                    if (nameText.toLowerCase().indexOf(filter) > -1 || orgText.toLowerCase().indexOf(filter) > -1) {
+                        tr[i].style.display = '';
+                    } else {
+                        tr[i].style.display = 'none';
+                    }
+                }
+            }
+        }
+
+        // 상세 프로필 모달 팝업 열기
+        function openModal(memberId) {
+            const member = membersData.find(m => m.id === memberId);
+            if (!member) return;
+
+            document.getElementById('modal-avatar').innerText = member.name.charAt(0);
+            document.getElementById('modal-name').innerText = `${member.name} ${member.pos}`;
+            document.getElementById('modal-org').innerText = member.org;
+            document.getElementById('modal-id').innerText = member.id;
+            document.getElementById('modal-type').innerText = member.type;
+            document.getElementById('modal-email').innerText = member.email;
+            document.getElementById('modal-phone').innerText = member.phone;
+            document.getElementById('modal-join').innerText = member.join;
+            document.getElementById('modal-expire').innerText = member.expire;
+
+            const historyUl = document.getElementById('modal-history');
+            historyUl.innerHTML = '';
+            member.history.forEach(h => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span><b>${h.date}</b> - ${h.item} (${h.method})</span>
+                    <strong>${h.amount}</strong>
+                `;
+                historyUl.appendChild(li);
+            });
+
+            document.getElementById('profileModal').classList.add('active');
+        }
+
+        // 모달 팝업 닫기
+        function closeModal() {
+            document.getElementById('profileModal').classList.remove('active');
+        }
+
+        // 초기화 실행
+        window.onload = function() {
+            const todayStr = getFormattedDate(BASE_DATE);
+            document.getElementById('current-date-badge').innerText = `기준일: ${todayStr}`;
+            updateAllViews();
+        };
+    </script>
+</body>
+</html>
